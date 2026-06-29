@@ -1,0 +1,72 @@
+name: ClothTrainerStandalone
+
+options:
+  minimumXcodeGenVersion: 2.42.0
+  createIntermediateGroups: true
+  deploymentTarget:
+    macOS: "26.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: NO
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+
+fileGroups:
+  - CHECKLIST.md
+  - PROTOCOL.md
+  - project.yml
+  - script
+  - Sources
+  - Standalone
+  - Tests
+
+targets:
+  ClothTrainerStandalone:
+    type: application
+    platform: macOS
+    sources:
+      - path: Support/XcodeProjectStub/main.swift
+      - path: ../Resources/AppIcons/ClothTrainerStandalone.icns
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.indietools.NeuralClothTrainer
+        PRODUCT_NAME: ClothTrainerStandalone
+        ENABLE_DEBUG_DYLIB: NO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Neural Cloth Trainer"
+        INFOPLIST_KEY_CFBundleName: "Neural Cloth Trainer"
+        INFOPLIST_KEY_CFBundleIconFile: ClothTrainerStandalone.icns
+        INFOPLIST_KEY_CFBundleShortVersionString: "0.1"
+        INFOPLIST_KEY_CFBundleVersion: "1"
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_LSMinimumSystemVersion: "26.0"
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+    preBuildScripts:
+      - name: Build standalone SwiftPM bundle
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          ./script/build_and_run.sh --build-only
+    postBuildScripts:
+      - name: Install standalone SwiftPM bundle
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          APP_BUNDLE="${CLOTH_TRAINER_APP_BUNDLE:-$PROJECT_DIR/dist/Neural Cloth Trainer.app}"
+          if [[ ! -d "$APP_BUNDLE" ]]; then
+            echo "Missing standalone bundle: $APP_BUNDLE" >&2
+            exit 1
+          fi
+          rm -rf "$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME"
+          cp -R "$APP_BUNDLE" "$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME"
+          xattr -rc "$TARGET_BUILD_DIR/$FULL_PRODUCT_NAME" 2>/dev/null || true
+    scheme:
+      gatherCoverageData: false
